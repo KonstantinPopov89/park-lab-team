@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-src blob: https://livingatlas.arcgis.com/wayback/; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="icon" href="data:,">
+<title>Симулятор для команды</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:white;color:#151714;font:17px/1.46 'Helvetica Neue',Arial,sans-serif;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{min-height:100%;display:grid;grid-template-rows:minmax(0,1fr)}
+main{max-width:31rem;width:100%;padding:clamp(22px,5vw,36px);margin:auto}
+header{font-weight:600;font-size:15px;padding-bottom:14px;border-bottom:1px solid #d5d6d1}
+h1{font:400 clamp(35px,6vw,45px)/1.08 Georgia,serif;letter-spacing:-.025em;margin:32px 0 14px}
+p{margin:0 0 24px;color:#52514e}
+label{font-weight:600;font-size:15px;display:block;margin:0 0 7px}
+input,button{font:inherit;color:inherit;border:1px solid #878b87;background:#fff;border-radius:5px;padding:12px 15px;min-height:46px}
+input{width:100%;min-width:0;padding-right:100px}
+button{cursor:pointer;font-size:15px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid #5bbdb7;outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+#field{position:relative}
+#reveal,#lock{color:#00635e;border:none;background:none}
+#reveal{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:38px;padding:6px 10px}
+#go{color:#fff;background:#00635e;border-color:#00635e;margin:14px 0 8px;min-width:100%}
+#go:hover{background:#004f4b}
+#notice{min-height:49px;color:#52514e;font-size:15px}
+#notice.fail{color:#9e3324}
+#app{height:100%;display:grid;grid-template-rows:min-content minmax(0,1fr)}
+#app nav{min-height:32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d5d6d1;font-size:14px;color:#52514e;padding:0 max(16px,2.9vw)}
+#lock{font-size:14px;min-height:34px;padding:6px 3px}
+iframe{width:100%;height:100%;border:0}
+@media(max-height:510px){h1{margin:12px 0}p{margin-bottom:10px}main{padding-block:12px}}
+@media(max-width:600px){#lock{min-height:40px}}
+</style>
+</head>
+<body>
+<main>
+<header>Симулятор для команды</header>
+<h1>Вход по паролю</h1>
+<p>Вставьте пароль, который получили от владельца. Браузер расшифрует файл на этом устройстве.</p>
+<form action="#" method="post" autocomplete="off">
+<label for="key">Пароль доступа</label>
+<div id="field"><input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" required maxlength="256" aria-describedby="notice"><button type="button" id="reveal" aria-pressed="false">Показать</button></div>
+<button type="submit" id="go" disabled>Открыть симулятор</button>
+<div id="notice" role="status" aria-live="polite"></div>
+</form>
+<noscript>Для работы нужен JavaScript.</noscript>
+</main>
+<section id="app" hidden>
+<nav><span>Доступ для команды</span><button id="lock">Закрыть и выйти</button></nav>
+</section>
+<script>
+'use strict';
+(()=>{
+const manifest={"ver":"a5f5bd66a86e2516","salt":"iOenIoD259T2TlUwX4bOCYi0VH6c1dmO","box":"tAOEcEY7n1nYt5zPMbV3GIZfg0BEIF7o4x42ehErM75BxUjp8sWdK02Md1Huzf5f7bfgRjlbFs9oFZkZSAE+z1ZxZHKoqEBlCvklUPgOwkXbW0eCD2M25S7zaqbOFqGYaoSCW0aU4WubPznzRbaCMuXrw7G6EXikXpMdOCcl"},at=id=>document.getElementById(id),main=document.querySelector('main'),app=at('app'),pwd=at('key'),go=at('go'),eye=at('reveal'),note=at('notice');
+const notice=(text,error=false)=>{note.textContent=text;note.classList.toggle('fail',error)};
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const utf=v=>new TextEncoder().encode(v);
+const show=v=>{pwd.type=v?'text':'password';eye.textContent=v?'Скрыть':'Показать';eye.setAttribute('aria-pressed',String(v))};
+const secret=async value=>{
+ const source=await crypto.subtle.importKey('raw',utf(value),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(manifest.salt),iterations:1000000,hash:'SHA-256'},source,{name:'AES-GCM',length:256},false,['decrypt'])
+};
+const read=(key,b,i)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:utf('team-1/'+manifest.ver+'/'+i),tagLength:128},key,b.subarray(12));
+let iframe,blobURL,busy=false;
+function close(){
+ if(iframe){iframe.remove();iframe=null}
+ if(blobURL){URL.revokeObjectURL(blobURL);blobURL=null}
+ app.hidden=true;main.hidden=false;pwd.value='';show(false);notice('');pwd.focus()
+}
+at('lock').addEventListener('click',close);
+window.addEventListener('pagehide',()=>{pwd.value='';if(iframe)close()});
+eye.onclick=()=>show(pwd.type==='password');
+if(top!==self||!window.isSecureContext||!crypto.subtle||!window.DecompressionStream){
+ notice('Откройте ссылку напрямую по HTTPS в обновлённом Safari, Chrome или Firefox.',true);pwd.disabled=eye.disabled=true;return
+}
+go.disabled=false;
+document.querySelector('form').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;
+ busy=true;go.disabled=pwd.disabled=eye.disabled=true;show(false);notice('Проверяем пароль…');
+ let verified=false;
+ try{
+  const request=secret(pwd.value.trim());pwd.value='';
+  const key=await request;
+  const info=JSON.parse(new TextDecoder().decode(await read(key,decode(manifest.box),0)));
+  verified=true;
+  const chunks=Array(info.n);let next=0,done=0;
+  async function load(){
+   for(;;){
+    const i=next++;if(i>=info.n)return;
+    let bytes;
+    for(let attempt=0;attempt<2;attempt++){
+     try{
+      const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),45000);
+      try{
+       const res=await fetch('./'+manifest.ver+'/'+(i+1)+'.bin',{referrerPolicy:'no-referrer',credentials:'omit',redirect:'error',signal:ac.signal,cache:attempt?'reload':'default'});
+       if(!res.ok)throw Error();
+       bytes=new Uint8Array(await res.arrayBuffer());
+       chunks[i]=await read(key,bytes,i+1);
+      }finally{clearTimeout(timer)}
+      break
+     }catch(err){if(attempt)throw err}
+    }
+    done++;notice('Открываем файл · '+Math.round(done*100/info.n)+'%')
+   }
+  }
+  notice('Загружаем зашифрованный файл…');
+  const finished=await Promise.allSettled([load(),load(),load()]);
+  if(finished.some(t=>t.status!=='fulfilled'))throw Error();
+  const zip=new Blob(chunks);chunks.length=0;
+  const html=await new Response(zip.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  if(html.byteLength!==info.bytes||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',html)),x=>x.toString(16).padStart(2,'0')).join('')!==info.sum)throw Error();
+  const page=new Blob([html],{type:'text/html;charset=utf-8'});
+  new Uint8Array(html).fill(0);
+  blobURL=URL.createObjectURL(page);
+  iframe=document.createElement('iframe');iframe.setAttribute('title','Открытый симулятор');iframe.setAttribute('sandbox','allow-scripts allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');iframe.setAttribute('allow','fullscreen');iframe.setAttribute('referrerpolicy','no-referrer');
+  iframe.addEventListener('load',()=>{if(blobURL)URL.revokeObjectURL(blobURL);blobURL=null},{once:true});
+  iframe.src=blobURL;
+  main.hidden=true;app.hidden=false;app.appendChild(iframe);notice('')
+ }catch(err){
+  notice(verified?'Не удалось загрузить или проверить файл. Проверьте сеть и попробуйте ещё раз.':'Пароль не подошёл. Вставьте его целиком, включая дефисы.',true)
+ }finally{busy=false;pwd.disabled=eye.disabled=go.disabled=false;if(!main.hidden)pwd.focus()}
+});
+})();
+</script>
+</body>
+</html>
