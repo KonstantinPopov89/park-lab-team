@@ -57,7 +57,7 @@ iframe{width:100%;height:100%;border:0}
 <script>
 'use strict';
 (()=>{
-const manifest={"ver":"457c7d129dec85c5","salt":"0sZLe5pBJ4Mq0HTvQ7YRdIxP7Mgd7MJ6","box":"cyiIxcMmQLQySX0ta5x1dzuuUBZaEMKxhwQIOP7Rm69XXb71SJhZvWK+nnBR7IgF8FLPxpByCnu8AyPcJX4SZK/HQ4/dvlEIiFpL4pJesJnapX+eMlTXwtTHSBT6AhRPnFdbX5rdlukcdTw1KXk77/RtWQ4siBF+olAnEvz+"},at=id=>document.getElementById(id),main=document.querySelector('main'),app=at('app'),pwd=at('key'),go=at('go'),eye=at('reveal'),note=at('notice');
+const manifest={"ver":"776321d7c4a94ea7","salt":"0JOl1WrhMOVbggl5s+gjWPyuUePXoJ+S","box":"xja3PO4bD0lkEKA42xmZzSRwKjxraQr6TLFUE8N36wT7QETl2iD67sm5pA9fP6ej+SkMlDswwEzW0LtzRrtc+kfSBJHXfcaR9nHHWM3myl0KgOrOO04X1o8OJcU14AqyvqMbgjvdxLFHMS+L7KRrBtPSq5G56x0iJYx9emQD5Q=="},at=id=>document.getElementById(id),main=document.querySelector('main'),app=at('app'),pwd=at('key'),go=at('go'),eye=at('reveal'),note=at('notice');
 const notice=(text,error=false)=>{note.textContent=text;note.classList.toggle('fail',error)};
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const utf=v=>new TextEncoder().encode(v);
